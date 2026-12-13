@@ -1,0 +1,458 @@
+{
+  "info": {
+    "name": "Etaxfiler PAYE Return Helper API",
+    "description": "Endpoint checks for the PAYE Return Helper backend. Run requests in order. Set baseUrl to the running API origin; create requests save IDs for later requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{authToken}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "returnId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deleteReturnId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "testEmail",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "POST Register test user",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Postman Test User\",\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"Postman-test-123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('testEmail')) { pm.collectionVariables.set('testEmail', 'postman-' + Date.now() + '@example.com'); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('registers or reports an existing test account', function () { pm.expect([201, 409]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('authToken', pm.response.json().token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Login test user",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"Postman-test-123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('logs in and returns a token', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().token).to.be.a('string'); });",
+                  "pm.collectionVariables.set('authToken', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Current user",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns authenticated profile', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().user.email).to.eql(pm.collectionVariables.get('testEmail')); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('health status is ok', function () { pm.expect(pm.response.json()).to.eql({ status: 'ok' }); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PAYE Calculation",
+      "item": [
+        {
+          "name": "POST Calculate PAYE",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gross_salary\": \"30000.00\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/paye/calculate"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('returns HTTP 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('returns exact PAYE breakdown', function () {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data).to.include({ gross_salary: '30000.00', nssf: '1800.00', shif: '825.00', housing_levy: '450.00', taxable_pay: '26925.00', tax_before_relief: '3131.25', personal_relief: '2400.00', paye_due: '731.25' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Returns - list and search",
+      "item": [
+        {
+          "name": "GET List returns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/returns"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200 and an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data).to.be.an('array'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET List returns filtered by status and search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/returns?status=Draft&search=Ada",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "returns"],
+              "query": [
+                { "key": "status", "value": "Draft" },
+                { "key": "search", "value": "Ada" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns HTTP 200 and an array', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data).to.be.an('array'); });",
+                  "pm.test('all results match Draft status and search text', function () { pm.response.json().data.forEach(function (record) { pm.expect(record.status).to.eql('Draft'); pm.expect(record.full_name.toLowerCase().includes('ada') || record.kra_pin.toLowerCase().includes('ada')).to.eql(true); }); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Returns - draft lifecycle",
+      "item": [
+        {
+          "name": "POST Create Draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Ada Lovelace\",\n  \"kra_pin\": \"A123456789B\",\n  \"tax_month\": \"2026-11\",\n  \"email\": \"\",\n  \"gross_salary\": \"30000.00\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/returns"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('creates a calculated Draft', function () { pm.response.to.have.status(201); pm.expect(body.success).to.eql(true); pm.expect(body.data.status).to.eql('Draft'); pm.expect(body.data.paye_due).to.eql('731.25'); });",
+                  "pm.test('returns an ID for subsequent requests', function () { pm.expect(body.data.id).to.be.a('string').and.not.empty; });",
+                  "pm.collectionVariables.set('returnId', body.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Return by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/returns/{{returnId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns the created return', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('returnId')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Update Draft",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gross_salary\": \"85000.00\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/returns/{{returnId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('updates draft and recalculates PAYE', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.gross_salary).to.eql('85000.00'); pm.expect(pm.response.json().data.paye_due).to.eql('15503.60'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Submit Draft",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/returns/{{returnId}}/submit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('submits the return with recalculated amounts', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.status).to.eql('Submitted'); pm.expect(pm.response.json().data.paye_due).to.eql('15503.60'); pm.expect(pm.response.json().data.submitted_at).to.exist; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Reject edit of Submitted return",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"gross_salary\": \"90000.00\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/returns/{{returnId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejects submitted return edits with 409', function () { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql('CONFLICT'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Reject delete of Submitted return",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/returns/{{returnId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejects submitted return deletion with 409', function () { pm.response.to.have.status(409); pm.expect(pm.response.json().error.code).to.eql('CONFLICT'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Reject invalid KRA PIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Invalid PIN Example\",\n  \"kra_pin\": \"NOT-A-PIN\",\n  \"tax_month\": \"2026-11\",\n  \"gross_salary\": \"30000.00\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/returns"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('rejects invalid PIN with documented validation shape', function () { pm.response.to.have.status(400); pm.expect(pm.response.json()).to.eql({ success: false, error: { code: 'VALIDATION_ERROR', message: 'KRA PIN must match the format A123456789B', field: 'kra_pin' } }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create Draft for delete",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Delete Draft Example\",\n  \"kra_pin\": \"P987654321A\",\n  \"tax_month\": \"2026-11\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/returns"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('creates a zero-salary Draft', function () { pm.response.to.have.status(201); pm.expect(body.data.status).to.eql('Draft'); pm.expect(body.data.gross_salary).to.eql('0.00'); });",
+                  "pm.collectionVariables.set('deleteReturnId', body.data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Draft return",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/returns/{{deleteReturnId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('deletes Draft return', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().data.status).to.eql('Draft'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
