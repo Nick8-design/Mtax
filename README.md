@@ -2,7 +2,7 @@
 
 A full-stack mobile application and REST API for preparing, calculating, saving, submitting, and exporting monthly Kenyan PAYE (Pay-As-You-Earn) tax returns.
 
-- **Mobile App (Mtax) :** Flutter + Riverpod + `go_router` + Dio + Offline Sync + PDF Export
+- **Mobile App (Mtax):** Flutter + Riverpod + `go_router` + Dio + Offline Sync + PDF Export
 - **Backend API:** Node.js + Express + PostgreSQL (Neon Serverless) + `decimal.js` + AES-256-GCM Encryption + JWT Auth + Resend
 - **Live Hosted API (Render):** `https://paye-return-helper-backend.onrender.com` *(Health check: `https://paye-return-helper-backend.onrender.com/api/health`)*
 
@@ -67,6 +67,7 @@ flowchart LR
 | Login / Returns List | Step 1–2: Details & Salary | Step 3: Breakdown & PDF |
 | :---: | :---: | :---: |
 | [screenshots/01_returns_list.jpeg] | [screenshots/02_wizard.jpeg] | [screenshots/03_summary_pdf.jpeg] |
+
 ---
 
 ## Option 1: Run Only the Flutter App (Using the Hosted Render API)
@@ -75,7 +76,7 @@ If you want to test the app immediately against the live backend on Render:
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/Nick8-design/Mtax
+git clone [https://github.com/Nick8-design/Mtax](https://github.com/Nick8-design/Mtax)
 cd Mtax/mtax
 ```
 
@@ -83,7 +84,7 @@ cd Mtax/mtax
 Create a `.env` file in the Flutter project root (you can copy `.env.example`):
 
 ```env
-API_BASE_URL=https://paye-return-helper-backend.onrender.com/api
+API_BASE_URL=[https://paye-return-helper-backend.onrender.com/api](https://paye-return-helper-backend.onrender.com/api)
 ```
 > **Note:** Render's free tier may take 20–30 seconds to wake up on the very first request after inactivity.
 
@@ -162,7 +163,7 @@ npm test
 ### Flutter Unit & Widget Tests
 Runs KRA PIN validation tests, offline draft/cache tests, PDF generation tests, and UI widget tests:
 ```bash
-cd paye-return-helper-mobile
+cd mtax
 flutter test
 ```
 
