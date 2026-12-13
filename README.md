@@ -66,7 +66,8 @@ flowchart LR
 
 | Login / Returns List | Step 1–2: Details & Salary | Step 3: Breakdown & PDF |
 | :---: | :---: | :---: |
-| [screenshots/01_returns_list.jpeg] | [screenshots/02_wizard.jpeg] | [screenshots/03_summary_pdf.jpeg] |
+| ![Returns List](screenshots/01_returns_list.jpeg) | ![Wizard](screenshots/02_wizard.jpeg) | ![Summary PDF](screenshots/03_summary_pdf.jpeg) |
+
 
 ---
 
