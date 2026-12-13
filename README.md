@@ -64,10 +64,9 @@ flowchart LR
 
 ## Screenshots
 
-|  Returns List | Step 1–2: Details & Salary | Step 3: Breakdown & PDF |
+| Login / Returns List | Step 1–2: Details & Salary | Step 3: Breakdown & PDF |
 | :---: | :---: | :---: |
 | [screenshots/01_returns_list.jpeg] | [screenshots/02_wizard.jpeg] | [screenshots/03_summary_pdf.jpeg] |
-
 ---
 
 ## Option 1: Run Only the Flutter App (Using the Hosted Render API)
