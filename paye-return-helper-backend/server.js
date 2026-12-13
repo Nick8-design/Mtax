@@ -51,7 +51,7 @@ if (require.main === module) {
 		.catch((error) => {
 			console.error('Unable to initialize the database schema:', describeDatabaseError(error));
 			if (error.code === 'ETIMEDOUT' || error.errors?.some((item) => item.code === 'ETIMEDOUT')) {
-				console.error('Check that DATABASE_URL points to an active Neon endpoint and that outbound TCP port 5432 is allowed.');
+				console.error('Check that DATABASE_URL points to an active Neon');
 			}
 			process.exitCode = 1;
 		});
